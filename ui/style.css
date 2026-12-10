@@ -141,6 +141,10 @@ html, body {
   pointer-events: none;
   transition: opacity .2s ease, filter .3s ease, scale .6s var(--spring);
 }
+/* The island is only 34px tall while collapsed; without this the lyric viewport would
+   shrink with it and the centering offset computed for the active line would be wrong. */
+.full > * { flex: none; }
+
 .expanded .full {
   opacity: 1;
   filter: none;
