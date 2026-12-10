@@ -27,7 +27,21 @@ src/
 ui/           tampilan dan animasi (HTML/CSS/JS tanpa bundler)
 ```
 
-## Menjalankan
+## Instal
+
+Butuh macOS 12+ di Apple Silicon dan app Spotify desktop.
+
+```sh
+brew install --cask Ayyasythz/tap/astaroth
+```
+
+Buka **Astaroth** dari Spotlight atau Launchpad. App ini tidak muncul di Dock. Saat pertama kali dibuka, macOS akan meminta izin agar app ini boleh mengontrol Spotify. Supaya berjalan otomatis saat login, tambahkan lewat System Settings → General → Login Items.
+
+App ini tidak dinotarisasi Apple. Cask-nya menghapus atribut karantina setelah instal supaya Gatekeeper tidak menolaknya.
+
+Untuk menutupnya: `pkill -x astaroth`. Untuk menghapusnya: `brew uninstall --cask astaroth`.
+
+## Menjalankan dari source
 
 Butuh macOS, Rust, dan app Spotify desktop.
 
@@ -43,6 +57,18 @@ Untuk membuat `.app`:
 cargo install tauri-cli
 cargo tauri build
 ```
+
+## Merilis versi baru
+
+1. Naikkan `version` di `Cargo.toml` dan `tauri.conf.json`.
+2. Build dan zip:
+   ```sh
+   cargo tauri build
+   ditto -c -k --keepParent target/release/bundle/macos/Astaroth.app Astaroth_X.Y.Z_aarch64.zip
+   shasum -a 256 Astaroth_X.Y.Z_aarch64.zip
+   ```
+3. `gh release create vX.Y.Z Astaroth_X.Y.Z_aarch64.zip`
+4. Perbarui `version` dan `sha256` di `Casks/astaroth.rb` pada [homebrew-tap](https://github.com/Ayyasythz/homebrew-tap).
 
 ## Pengaturan
 
