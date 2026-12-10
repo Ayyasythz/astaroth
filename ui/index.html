@@ -6,12 +6,18 @@
 </head>
 <body>
   <div id="island" class="hidden">
-    <div id="ambient"></div>
+    <div id="shadow"></div>
+    <div class="shape">
+      <i id="sh-h"></i><i id="sh-v"></i>
+      <i id="sh-tl" class="corner top"></i><i id="sh-tr" class="corner top"></i>
+      <i id="sh-bl" class="corner"></i><i id="sh-br" class="corner"></i>
+    </div>
+    <div id="ambient-clip"><div id="ambient"></div></div>
 
     <div class="compact">
-      <img id="c-art" class="art" crossorigin="anonymous" alt="">
+      <div id="c-art-pos" class="pos"><img id="c-art" class="art" crossorigin="anonymous" alt=""></div>
       <div class="c-wrap"><div id="c-text"></div></div>
-      <div class="bars"><i></i><i></i><i></i><i></i></div>
+      <div id="c-bars-pos" class="pos"><div class="bars"><i></i><i></i><i></i><i></i></div></div>
     </div>
 
     <div class="full">

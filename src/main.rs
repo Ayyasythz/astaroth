@@ -146,7 +146,7 @@ async fn load_lyrics(
 async fn hover_loop(app: AppHandle, window: WebviewWindow) {
     let mut hovered = false;
     loop {
-        tokio::time::sleep(Duration::from_millis(50)).await;
+        tokio::time::sleep(Duration::from_millis(30)).await;
         let (Ok(cursor), Ok(origin), Ok(scale)) =
             (app.cursor_position(), window.outer_position(), window.scale_factor())
         else {

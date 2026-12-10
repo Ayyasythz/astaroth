@@ -1,14 +1,13 @@
 :root {
   --top: 0px;
-  --spring: cubic-bezier(.34, 1.3, .5, 1);
+  --exp-w: 500px;
+  --exp-h: 256px;
+  --cmid: 17px;
+  --morph: .6s;
+  /* Only cubic-bezier: Core Animation cannot run linear() easings, and WebKit would
+     fall back to main-thread animation, which Low Power Mode caps at 30 fps. */
+  --spring: cubic-bezier(.3, 1.3, .45, 1);
   --smooth: cubic-bezier(.22, 1, .36, 1);
-}
-
-@supports (transition-timing-function: linear(0, 1)) {
-  :root {
-    --spring: linear(0, .006, .025 2.8%, .101 6.1%, .539 18.9%, .721 25.3%, .849 31.5%, .937 38.1%,
-      .968 41.8%, .991 45.7%, 1.006 50.1%, 1.015 55%, 1.017 63.9%, 1.001 85.2%, 1);
-  }
 }
 
 * { box-sizing: border-box; }
@@ -26,57 +25,76 @@ html, body {
   cursor: default;
 }
 
-/* ---------- shell ---------- */
+/* Everything that moves animates only transform and opacity, so WebKit hands the
+   animation to Core Animation and it runs at the display rate without relayout. */
 
 #island {
   --accent: 30, 215, 96;
   position: absolute;
   top: 5px;
   left: 50%;
-  translate: -50% 0;
-  width: var(--compact-w, 220px);
-  height: 34px;
-  border-radius: 17px;
-  background: #000;
-  overflow: hidden;
-  isolation: isolate;
-  box-shadow:
-    0 0 0 .5px rgba(255, 255, 255, .07),
-    0 6px 18px rgba(0, 0, 0, .25);
-  transition:
-    width .65s var(--spring),
-    height .65s var(--spring),
-    border-radius .65s var(--spring),
-    box-shadow .5s var(--smooth),
-    scale .5s var(--spring),
-    opacity .3s ease;
+  width: var(--exp-w);
+  height: var(--exp-h);
+  margin-left: calc(var(--exp-w) / -2);
+  transform-origin: 50% 0;
+  transition: opacity .3s ease, transform .5s var(--spring);
 }
+#island.notch { top: 0; }
+#island.hidden { opacity: 0; transform: scale(.6, .7); }
 
-#island.expanded {
-  width: 500px;
-  height: 256px;
+/* ---------- shape ---------- */
+/* A rounded rect of any size and radius built from two rects and four circles. JS
+   sets a translate+scale on each piece; since every piece interpolates linearly under
+   the same easing, the pieces form an exact rounded rect on every frame. */
+
+.shape > i, #shadow {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  transition: transform var(--morph) var(--spring);
+}
+.shape > i { background: #000; }
+#sh-h, #sh-v { width: var(--exp-w); height: var(--exp-h); }
+.corner { width: 76px; height: 76px; border-radius: 50%; }
+.notch .corner.top { border-radius: 0; }
+
+#shadow {
+  width: var(--exp-w);
+  height: var(--exp-h);
   border-radius: 38px;
-  box-shadow:
-    0 0 0 .5px rgba(255, 255, 255, .09),
-    0 20px 50px rgba(0, 0, 0, .45);
+  box-shadow: 0 14px 34px rgba(0, 0, 0, .4);
 }
 
-#island.notch { top: 0; height: calc(var(--top) + 32px); border-radius: 0 0 18px 18px; }
-#island.notch.expanded { height: calc(var(--top) + 250px); border-radius: 0 0 38px 38px; }
-#island.hidden { opacity: 0; scale: .55 .7; }
+/* Scaled with the shape (see applyShape) so the backdrop never shows outside it, even
+   during the spring overshoot. It only fades in once the shape is nearly full size. */
+#ambient-clip {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--exp-w);
+  height: var(--exp-h);
+  border-radius: 38px;
+  overflow: hidden;
+  opacity: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  transition: opacity .08s ease, transform var(--morph) var(--spring);
+}
+.notch #ambient-clip { border-radius: 0 0 38px 38px; }
+.expanded #ambient-clip {
+  opacity: 1;
+  transition: opacity .4s var(--smooth) .26s, transform var(--morph) var(--spring);
+}
 
 #ambient {
   position: absolute;
   inset: -60px;
-  z-index: -1;
   background-size: cover;
   background-position: center;
   filter: blur(42px) saturate(1.7) brightness(.55);
-  opacity: 0;
-  scale: 1.2;
-  transition: opacity .6s var(--smooth), scale 1.2s var(--smooth), background-image .6s;
 }
-.expanded #ambient { opacity: .9; scale: 1; }
 #ambient::after {
   content: "";
   position: absolute;
@@ -89,30 +107,31 @@ html, body {
 
 /* ---------- compact ---------- */
 
-.compact, .full { position: absolute; inset: 0; }
-.notch .compact, .notch .full { top: var(--top); }
-
 .compact {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 0 13px 0 6px;
-  transition: opacity .2s ease, filter .25s ease, scale .4s var(--spring);
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity .25s ease .05s;
 }
-.expanded .compact { opacity: 0; filter: blur(6px); scale: 1.08; pointer-events: none; }
+.expanded .compact { opacity: 0; transition: opacity .12s ease; }
 
-.compact .art {
-  width: 22px;
-  height: 22px;
-  border-radius: 7px;
-  transition: scale .5s var(--spring);
+.pos {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transition: transform var(--morph) var(--spring);
 }
+.compact .art { display: block; width: 22px; height: 22px; border-radius: 7px; }
 
-.c-wrap { flex: 1; min-width: 0; display: flex; justify-content: center; }
+.c-wrap {
+  position: absolute;
+  left: 50%;
+  top: var(--cmid);
+  transform: translate(-50%, -50%);
+}
 
 #c-text {
   --p: 1;
-  max-width: 100%;
   font-size: 13px;
   font-weight: 600;
   letter-spacing: -.01em;
@@ -132,26 +151,31 @@ html, body {
 /* ---------- expanded ---------- */
 
 .full {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--exp-w);
+  height: 256px;
   display: flex;
   flex-direction: column;
   padding: 18px 22px 14px;
   opacity: 0;
-  filter: blur(10px);
-  scale: .94;
+  transform: scale(.9);
+  transform-origin: 50% 0;
   pointer-events: none;
-  transition: opacity .2s ease, filter .3s ease, scale .6s var(--spring);
+  transition: opacity .08s ease, transform .4s var(--smooth);
 }
-/* The island is only 34px tall while collapsed; without this the lyric viewport would
-   shrink with it and the centering offset computed for the active line would be wrong. */
-.full > * { flex: none; }
-
+.notch .full { top: var(--top); height: 250px; }
 .expanded .full {
   opacity: 1;
-  filter: none;
-  scale: 1;
+  transform: none;
   pointer-events: auto;
-  transition-delay: .07s;
+  transition: opacity .28s ease .2s, transform var(--morph) var(--spring);
 }
+
+/* Without this the flex children would shrink and the lyric viewport height, which the
+   centering math relies on, would change with the layout. */
+.full > * { flex: none; }
 
 .head { display: flex; align-items: center; gap: 14px; }
 .full .art {
@@ -173,7 +197,10 @@ html, body {
   -webkit-mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
   mask-image: linear-gradient(transparent, #000 30%, #000 70%, transparent);
 }
-#list { transition: translate .75s var(--spring); }
+#list {
+  will-change: transform;
+  transition: transform .7s var(--spring);
+}
 #list div {
   padding: 3px 4px;
   font-size: 17px;
@@ -185,16 +212,16 @@ html, body {
   overflow: hidden;
   text-overflow: ellipsis;
   color: rgba(255, 255, 255, .3);
-  scale: .84;
-  transition: color .45s ease, scale .6s var(--spring), text-shadow .45s ease;
+  transform: scale(.84);
+  transition: color .45s ease, transform .6s var(--spring), text-shadow .45s ease;
 }
 /* No filter on rows: WKWebView draws magenta seams at the edges of blurred, scaled layers. */
 #list div.active {
   color: #fff;
-  scale: 1;
+  transform: none;
   text-shadow: 0 0 22px rgba(var(--accent), .55);
 }
-#list div.message { color: rgba(255, 255, 255, .55); scale: .9; font-weight: 600; }
+#list div.message { color: rgba(255, 255, 255, .55); transform: scale(.9); font-weight: 600; }
 
 .progress {
   display: flex;
@@ -236,10 +263,10 @@ html, body {
   display: grid;
   place-items: center;
   border-radius: 50%;
-  transition: background .2s ease, scale .35s var(--spring);
+  transition: background .2s ease, transform .35s var(--spring);
 }
 .controls button:hover { background: rgba(255, 255, 255, .1); }
-.controls button:active { scale: .85; }
+.controls button:active { transform: scale(.85); }
 .controls svg { width: 22px; height: 22px; fill: #fff; }
 .controls .play { width: 42px; height: 42px; }
 .controls .play svg { width: 28px; height: 28px; }
@@ -254,30 +281,30 @@ html, body {
   height: 100%;
   border-radius: 2px;
   background: rgb(var(--accent));
-  scale: 1 .3;
+  transform: scaleY(.3);
   animation: eq 1s ease-in-out infinite;
 }
 .bars i:nth-child(1) { animation-duration: .9s; }
 .bars i:nth-child(2) { animation-delay: -.45s; animation-duration: 1.1s; }
 .bars i:nth-child(3) { animation-delay: -.2s; animation-duration: .8s; }
 .bars i:nth-child(4) { animation-delay: -.65s; animation-duration: 1.05s; }
-.paused .bars i { animation: none; scale: 1 .22; transition: scale .4s var(--smooth); }
+.paused .bars i { animation: none; transform: scaleY(.22); transition: transform .4s var(--smooth); }
 
 @keyframes eq {
-  0%, 100% { scale: 1 .28; }
-  50% { scale: 1 1; }
+  0%, 100% { transform: scaleY(.28); }
+  50% { transform: scaleY(1); }
 }
 
-/* ---------- transitions ---------- */
+/* ---------- one-shot transitions ---------- */
 
-.swap { animation: swap .5s var(--spring); }
+.swap { animation: swap .45s var(--smooth); }
 @keyframes swap {
-  from { opacity: 0; translate: 0 8px; filter: blur(4px); }
-  to { opacity: 1; translate: 0 0; filter: none; }
+  from { opacity: 0; transform: translateY(7px); }
+  to { opacity: 1; transform: none; }
 }
 
-.pop { animation: pop .6s var(--spring); }
+.pop { animation: pop .55s var(--spring); }
 @keyframes pop {
-  from { scale: .4; opacity: 0; }
-  to { scale: 1; opacity: 1; }
+  from { opacity: 0; transform: scale(.4); }
+  to { opacity: 1; transform: none; }
 }
