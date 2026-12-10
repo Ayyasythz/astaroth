@@ -1,76 +1,83 @@
-# Astaroth
+<p align="center">
+  <img src="icons/icon.png" width="128" alt="Astaroth icon">
+</p>
 
-Lirik Spotify yang sinkron, tampil di island kecil di tengah atas layar macOS, mirip Dynamic Island. Lagunya tetap diputar dari Spotify; Astaroth hanya membaca lagu yang sedang main dan menampilkan liriknya.
+<h1 align="center">Astaroth</h1>
 
-## Fitur
+<p align="center">Synced Spotify lyrics in a Dynamic Island-style overlay for macOS.</p>
 
-- **Mode ringkas**: pil hitam di atas menu bar berisi cover, baris lirik yang sedang dinyanyikan (dengan sapuan ala karaoke), dan equalizer yang warnanya diambil dari cover album.
-- **Mode expanded** saat kursor diarahkan: latar cover yang di-blur, lirik bergulir, progress bar, serta tombol prev / play-pause / next.
-- Tampil di semua Space, termasuk di atas app fullscreen, dan tidak merebut fokus saat diklik.
-- Di MacBook dengan notch, island menempel ke notch.
-- Tanpa login Spotify dan tanpa API key.
+Astaroth shows the line being sung in a small pill at the top center of your screen. Music keeps playing in Spotify; Astaroth only reads what is playing and displays the lyrics.
 
-## Cara kerja
+## Features
 
-| Bagian | Sumber |
-|---|---|
-| Lagu dan posisi putar | AppleScript ke app Spotify desktop, tiap 1 detik; posisi diinterpolasi di UI |
-| Lirik | [LRCLIB](https://lrclib.net) (format LRC tersinkron), di-cache per lagu |
-| Window | Tauri v2; window diubah menjadi `NSPanel` non-activating di level di atas menu bar |
+- **Compact pill** over the menu bar with the album art, the current lyric line with a karaoke-style sweep, and an equalizer tinted with the album's accent color.
+- **Expanded view on hover** with a blurred album-art backdrop, scrolling lyrics, a progress bar, and previous / play-pause / next controls.
+- Visible on every Space, including over fullscreen apps, and never steals focus when clicked.
+- Hugs the notch on MacBooks that have one.
+- No Spotify login and no API keys.
 
-```
-src/
-  main.rs     state, loop polling, deteksi hover/click-through
-  spotify.rs  baca status dan kontrol Spotify lewat osascript
-  lyrics.rs   ambil dan parse lirik dari LRCLIB
-  island.rs   pengaturan window macOS (panel, level, posisi, notch)
-ui/           tampilan dan animasi (HTML/CSS/JS tanpa bundler)
-```
+## Install
 
-## Instal
-
-Butuh macOS 12+ di Apple Silicon dan app Spotify desktop.
+Requires macOS 12+ on Apple Silicon and the Spotify desktop app.
 
 ```sh
 brew install --cask Ayyasythz/tap/astaroth
 ```
 
-Buka **Astaroth** dari Spotlight atau Launchpad. App ini tidak muncul di Dock. Saat pertama kali dibuka, macOS akan meminta izin agar app ini boleh mengontrol Spotify. Supaya berjalan otomatis saat login, tambahkan lewat System Settings → General → Login Items.
+Open **Astaroth** from Spotlight or Launchpad. It has no Dock icon. On first launch, macOS asks whether it may control Spotify. To start it at login, add it under System Settings → General → Login Items.
 
-App ini tidak dinotarisasi Apple. Cask-nya menghapus atribut karantina setelah instal supaya Gatekeeper tidak menolaknya.
+The app is not notarized by Apple. The cask removes the quarantine attribute after install so Gatekeeper does not block it.
 
-Untuk menutupnya: `pkill -x astaroth`. Untuk menghapusnya: `brew uninstall --cask astaroth`.
+Quit it with `pkill -x astaroth`. Uninstall it with `brew uninstall --cask astaroth`.
 
-## Menjalankan dari source
+## How it works
 
-Butuh macOS, Rust, dan app Spotify desktop.
+| Part | Source |
+|---|---|
+| Track and playback position | AppleScript to the Spotify desktop app, polled every second; the UI interpolates between polls |
+| Lyrics | [LRCLIB](https://lrclib.net) (synced LRC), cached per track |
+| Window | Tauri v2; the window is turned into a non-activating `NSPanel` at a level above the menu bar |
+
+```
+src/
+  main.rs     state, polling loop, hover detection and click-through
+  spotify.rs  reads and controls Spotify through osascript
+  lyrics.rs   fetches and parses lyrics from LRCLIB
+  island.rs   macOS window setup (panel, level, position, notch)
+ui/           markup, styles and animation (plain HTML/CSS/JS, no bundler)
+icons/        app icons; icon.svg is the source
+```
+
+## Run from source
+
+Requires macOS, Rust and the Spotify desktop app.
 
 ```sh
 cargo run
 ```
 
-Saat pertama kali dijalankan, macOS akan meminta izin agar app ini boleh mengontrol Spotify.
-
-Untuk membuat `.app`:
+To build the `.app`:
 
 ```sh
 cargo install tauri-cli
 cargo tauri build
 ```
 
-## Merilis versi baru
+## Releasing
 
-1. Naikkan `version` di `Cargo.toml` dan `tauri.conf.json`.
-2. Build dan zip:
+1. Bump `version` in `Cargo.toml` and `tauri.conf.json`.
+2. Build and zip:
    ```sh
    cargo tauri build
    ditto -c -k --keepParent target/release/bundle/macos/Astaroth.app Astaroth_X.Y.Z_aarch64.zip
    shasum -a 256 Astaroth_X.Y.Z_aarch64.zip
    ```
 3. `gh release create vX.Y.Z Astaroth_X.Y.Z_aarch64.zip`
-4. Perbarui `version` dan `sha256` di `Casks/astaroth.rb` pada [homebrew-tap](https://github.com/Ayyasythz/homebrew-tap).
+4. Update `version` and `sha256` in `Casks/astaroth.rb` in [homebrew-tap](https://github.com/Ayyasythz/homebrew-tap).
 
-## Pengaturan
+To change the icon, edit `icons/icon.svg`, render it to a 1024×1024 PNG, and run `cargo tauri icon <png> -o icons`. Then delete the Android, iOS and Windows outputs it adds.
 
-- `LEAD_MS` di `ui/main.js`: geser waktu tampil lirik kalau terasa terlalu cepat atau lambat.
-- Ukuran window: `WIDTH`/`HEIGHT` di `src/island.rs` dan `tauri.conf.json`.
+## Tuning
+
+- `LEAD_MS` in `ui/main.js` shifts when lyric lines appear, if they feel early or late.
+- Window size: `WIDTH`/`HEIGHT` in `src/island.rs` and in `tauri.conf.json`.

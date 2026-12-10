@@ -51,11 +51,11 @@ const ready = () => lyrics && lyrics.track_id === playback.track?.id;
 const syncedLines = () => (ready() && lyrics.kind === "synced" ? lyrics.lines : null);
 
 function message() {
-  if (!ready()) return "Mencari lirik…";
+  if (!ready()) return "Looking for lyrics…";
   return {
     instrumental: "♪ Instrumental",
-    plain: "Lirik tidak tersinkron",
-    missing: "Lirik tidak ditemukan",
+    plain: "Lyrics aren't synced",
+    missing: "No lyrics found",
   }[lyrics.kind] ?? "";
 }
 
